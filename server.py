@@ -13,9 +13,9 @@ class H(BaseHTTPRequestHandler):
         self.send_response(code); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
     def do_GET(self):
         if self.path in ('/', '/index.html'):
-            return self.send(200, open('static/index.html','rb').read(), 'text/html; charset=utf-8')
+            return self.send(200, open('index.html','rb').read(), 'text/html; charset=utf-8')
         if self.path == '/shamir.js':
-            return self.send(200, open('static/shamir.js','rb').read(), 'application/javascript')
+            return self.send(200, open('shamir.js','rb').read(), 'application/javascript')
         if self.path == '/api/vaults':
             with db() as c: r = [dict(x) for x in c.execute('select id,nama,created,size from vault order by created desc')]
             return self.send(200, r)
