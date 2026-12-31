@@ -1,0 +1,282 @@
+[
+ {
+  "id": "A0",
+  "skenario": "Simpan brankas valid",
+  "harapan": "201",
+  "aktual": "201",
+  "lulus": true
+ },
+ {
+  "id": "A1",
+  "skenario": "POST JSON rusak",
+  "harapan": "400",
+  "aktual": "400",
+  "lulus": true
+ },
+ {
+  "id": "A2",
+  "skenario": "POST tanpa field ct",
+  "harapan": "400",
+  "aktual": "400",
+  "lulus": true
+ },
+ {
+  "id": "A3",
+  "skenario": "POST iv bukan base64",
+  "harapan": "400",
+  "aktual": "400",
+  "lulus": true
+ },
+ {
+  "id": "A4",
+  "skenario": "POST iv bukan 12 byte",
+  "harapan": "400",
+  "aktual": "400",
+  "lulus": true
+ },
+ {
+  "id": "A5",
+  "skenario": "POST ct lebih pendek dari tag GCM (16 byte)",
+  "harapan": "400",
+  "aktual": "400",
+  "lulus": true
+ },
+ {
+  "id": "A6",
+  "skenario": "POST id bukan heksadesimal",
+  "harapan": "400",
+  "aktual": "400",
+  "lulus": true
+ },
+ {
+  "id": "A7",
+  "skenario": "POST id duplikat",
+  "harapan": "409",
+  "aktual": "409",
+  "lulus": true
+ },
+ {
+  "id": "A8",
+  "skenario": "POST nama 300 karakter",
+  "harapan": "400",
+  "aktual": "400",
+  "lulus": true
+ },
+ {
+  "id": "A9",
+  "skenario": "POST badan 16 MB",
+  "harapan": "413 (atau koneksi ditolak)",
+  "aktual": "ERR",
+  "lulus": true
+ },
+ {
+  "id": "A10",
+  "skenario": "GET id tidak ada",
+  "harapan": "404",
+  "aktual": "404",
+  "lulus": true
+ },
+ {
+  "id": "A11",
+  "skenario": "GET daftar semua brankas tanpa hak akses",
+  "harapan": "tidak 200 (daftar tidak boleh terbuka)",
+  "aktual": "404",
+  "lulus": true
+ },
+ {
+  "id": "A12",
+  "skenario": "GET /../server.py (path traversal / berkas sumber)",
+  "harapan": "404, kode sumber tidak bocor",
+  "aktual": "404",
+  "lulus": true
+ },
+ {
+  "id": "A12",
+  "skenario": "GET /%2e%2e/server.py (path traversal / berkas sumber)",
+  "harapan": "404, kode sumber tidak bocor",
+  "aktual": "404",
+  "lulus": true
+ },
+ {
+  "id": "A12",
+  "skenario": "GET /server.py (path traversal / berkas sumber)",
+  "harapan": "404, kode sumber tidak bocor",
+  "aktual": "404",
+  "lulus": true
+ },
+ {
+  "id": "A13",
+  "skenario": "PUT pada brankas tersimpan",
+  "harapan": "bukan 2xx; data tetap ada",
+  "aktual": "405; GET=200",
+  "lulus": true
+ },
+ {
+  "id": "A13",
+  "skenario": "DELETE pada brankas tersimpan",
+  "harapan": "bukan 2xx; data tetap ada",
+  "aktual": "405; GET=200",
+  "lulus": true
+ },
+ {
+  "id": "A14",
+  "skenario": "Header keamanan (nosniff, no-store) pada unduhan",
+  "harapan": "ada",
+  "aktual": "{'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store'}",
+  "lulus": true
+ },
+ {
+  "id": "U0",
+  "skenario": "Buat brankas dari berkas uji",
+  "harapan": "5 bagian kunci",
+  "aktual": "5",
+  "lulus": true
+ },
+ {
+  "id": "U1",
+  "skenario": "Pulihkan dengan 10 kombinasi 3 dari 5 bagian",
+  "harapan": "10 identik",
+  "aktual": "10 identik",
+  "lulus": true
+ },
+ {
+  "id": "U2",
+  "skenario": "Pulihkan dengan 5 bagian",
+  "harapan": "berhasil, identik",
+  "aktual": "✔ Dekripsi berhasil.\n\n⬇ Unduh data.txt",
+  "lulus": true
+ },
+ {
+  "id": "U3",
+  "skenario": "Hanya 2 bagian",
+  "harapan": "ditolak dengan pesan jelas",
+  "aktual": "Butuh minimal 3 bagian berbeda (terkumpul 2).",
+  "lulus": true
+ },
+ {
+  "id": "U4",
+  "skenario": "3 bagian, satu bagian diubah (kunci salah)",
+  "harapan": "ditolak, tidak ada berkas",
+  "aktual": "Dekripsi gagal. Bagian kunci salah, kurang, atau berkas telah diubah.",
+  "lulus": true
+ },
+ {
+  "id": "U5",
+  "skenario": "Bagian dari brankas lain dicampur",
+  "harapan": "ditolak dengan pesan jelas",
+  "aktual": "Ada bagian kunci dari brankas lain.",
+  "lulus": true
+ },
+ {
+  "id": "U6",
+  "skenario": "Bagian yang sama ditempel dua kali + 1 bagian lain",
+  "harapan": "ditolak (hanya 2 bagian berbeda)",
+  "aktual": "Butuh minimal 3 bagian berbeda (terkumpul 2).",
+  "lulus": true
+ },
+ {
+  "id": "U7",
+  "skenario": "Format bagian kunci ngawur",
+  "harapan": "ditolak dengan pesan format",
+  "aktual": "Format bagian kunci tidak dikenal: halo dunia…",
+  "lulus": true
+ },
+ {
+  "id": "U8",
+  "skenario": "Kolom bagian kunci kosong",
+  "harapan": "ditolak",
+  "aktual": "Butuh minimal 3 bagian berbeda (terkumpul 0).",
+  "lulus": true
+ },
+ {
+  "id": "U9",
+  "skenario": "4 bagian: 3 benar + 1 rusak",
+  "harapan": "berhasil memakai 3 bagian yang benar",
+  "aktual": "✔ Dekripsi berhasil.\n\n⬇ Unduh data.txt",
+  "lulus": true
+ },
+ {
+  "id": "U10",
+  "skenario": "Berkas kosong (0 byte)",
+  "harapan": "berhasil, identik (kosong)",
+  "aktual": "✔ Dekripsi berhasil.\n\n⬇ Unduh f.bin",
+  "lulus": true
+ },
+ {
+  "id": "U11",
+  "skenario": "Berkas 10 MB + 1 byte",
+  "harapan": "ditolak di klien",
+  "aktual": "Ukuran berkas melebihi 10 MB.",
+  "lulus": true
+ },
+ {
+  "id": "U12",
+  "skenario": "Berkas tepat 10 MB",
+  "harapan": "berhasil dibuat",
+  "aktual": "dibuat",
+  "lulus": true
+ },
+ {
+  "id": "U13",
+  "skenario": "Berkas 10 MB dipulihkan",
+  "harapan": "berhasil, ukuran sama",
+  "aktual": "✔ Dekripsi berhasil.\n\n⬇ Unduh  10485760",
+  "lulus": true
+ },
+ {
+  "id": "U14a",
+  "skenario": "Data di database diubah: ciphertext diubah",
+  "harapan": "dekripsi ditolak",
+  "aktual": "Dekripsi gagal. Bagian kunci salah, kurang, atau berkas telah diubah.",
+  "lulus": true
+ },
+ {
+  "id": "U14b",
+  "skenario": "Data di database diubah: nama brankas diubah (AAD)",
+  "harapan": "dekripsi ditolak",
+  "aktual": "Dekripsi gagal. Bagian kunci salah, kurang, atau berkas telah diubah.",
+  "lulus": true
+ },
+ {
+  "id": "U14c",
+  "skenario": "Data di database diubah: nonce diubah",
+  "harapan": "dekripsi ditolak",
+  "aktual": "Dekripsi gagal. Bagian kunci salah, kurang, atau berkas telah diubah.",
+  "lulus": true
+ },
+ {
+  "id": "U14d",
+  "skenario": "Data di database diubah: ciphertext dipotong",
+  "harapan": "dekripsi ditolak",
+  "aktual": "Dekripsi gagal. Bagian kunci salah, kurang, atau berkas telah diubah.",
+  "lulus": true
+ },
+ {
+  "id": "U15",
+  "skenario": "Server/DB tidak menyimpan bagian kunci",
+  "harapan": "tidak ada bagian kunci di database",
+  "aktual": "tidak ada",
+  "lulus": true
+ },
+ {
+  "id": "U16",
+  "skenario": "Nama brankas berisi HTML/skrip",
+  "harapan": "tampil sebagai teks, tidak dieksekusi",
+  "aktual": "xss=None",
+  "lulus": true
+ },
+ {
+  "id": "U17",
+  "skenario": "Server mati saat membuka brankas",
+  "harapan": "pesan \"server tidak dapat dihubungi\"",
+  "aktual": "Server tidak dapat dihubungi. Pastikan server berjalan, lalu coba lagi.",
+  "lulus": true
+ },
+ {
+  "id": "U18",
+  "skenario": "Tidak ada galat JavaScript tak tertangani / dialog",
+  "harapan": "kosong",
+  "aktual": "[]",
+  "lulus": true
+ }
+]
