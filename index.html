@@ -47,7 +47,7 @@ code{background:#eef1f8;padding:2px 6px;border-radius:5px;font-size:13px;word-br
 <div class="warn">Bagian kunci tidak disimpan di mana pun. Jika lebih dari 2 bagian hilang, berkas tidak dapat dipulihkan.</div></div>
 </section>
 <section id="buka"><div class="card"><h2>Buka Brankas</h2>
-<label for="vsel">Brankas tersimpan di server</label><select id="vsel"></select><button class="btn s" id="refresh" style="margin-top:6px">Muat ulang daftar</button>
+<p>Cukup tempel bagian kunci. Aplikasi mengenali brankasnya dari bagian kunci tersebut.</p>
 <label for="bagian">Bagian kunci (minimal 3, satu per baris)</label>
 <textarea id="bagian" rows="5" placeholder="BK1-..."></textarea>
 <p style="margin-top:8px" id="cnt">Bagian terkumpul: 0 dari 3 yang dibutuhkan</p><div class="bar"><span id="barfill" style="width:0"></span></div>
@@ -64,15 +64,13 @@ code{background:#eef1f8;padding:2px 6px;border-radius:5px;font-size:13px;word-br
 import { split, combine } from '/shamir.js';
 const N=5,K=3,MAX=10*1024*1024,enc=new TextEncoder(),dec=new TextDecoder();
 const $=id=>document.getElementById(id);
-function go(p){if(p==="buka")muat&&muat();document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p))}
+function go(p){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p))}
 window.go=go;
 $('nav').addEventListener('click',e=>{if(e.target.dataset.p)go(e.target.dataset.p)});
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
 const unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
 let encBlob=null;
-async function muat(){const l=await (await fetch('/api/vaults')).json();$('vsel').innerHTML='';l.forEach(v=>{const o=document.createElement('option');o.value=v.id;o.textContent=v.nama+' ('+v.id+', '+v.created+')';$('vsel').appendChild(o)})}
-$('refresh').onclick=muat;muat();
 $('btnBuat').onclick=async()=>{
   const err=$('errBuat');err.textContent='';$('hasil').style.display='none';
   try{
@@ -80,7 +78,7 @@ $('btnBuat').onclick=async()=>{
     if(!f)throw new Error('Pilih berkas terlebih dahulu.');
     if(f.size>MAX)throw new Error('Ukuran berkas melebihi 10 MB.');
     if(!nama)throw new Error('Isi nama brankas.');
-    const id=hex(crypto.getRandomValues(new Uint8Array(4)));
+    const id=hex(crypto.getRandomValues(new Uint8Array(16)));
     const iv=crypto.getRandomValues(new Uint8Array(12));
     const aad=enc.encode('BK1|'+id+'|'+nama);
     const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt']);
@@ -110,26 +108,42 @@ $('dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObject
 const lines=()=>$('bagian').value.split('\n').map(s=>s.trim()).filter(Boolean);
 $('bagian').oninput=()=>{const n=new Set(lines()).size;$('cnt').textContent='Bagian terkumpul: '+n+' dari '+K+' yang dibutuhkan';$('barfill').style.width=Math.min(100,n/K*100)+'%'};
 const fail=m=>{$('res').innerHTML='<div class="err"></div>';$('res').firstChild.textContent=m};
+const ID_RE=/^[0-9a-f]{32}$/;
+async function coba(shares,iv,ct,aad){
+  const raw=await combine(shares);
+  const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+  return crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:aad},key,ct);
+}
+function* subset(a,k,s=0,cur=[]){if(cur.length===k){yield cur;return}for(let i=s;i<a.length;i++)yield* subset(a,k,i+1,[...cur,a[i]])}
 $('btnBuka').onclick=async()=>{
   $('res').innerHTML='';
   try{
-    const vid=$('vsel').value;if(!vid)return fail('Pilih brankas terlebih dahulu.');
-    let m;try{m=await (await fetch('/api/vaults/'+vid+'/enc')).json();if(m.v!==1||!m.id||!m.iv||!m.ct)throw 0}catch{return fail('Berkas bukan brankas BrankasKita yang valid.')}
     const parts=[...new Set(lines())];
     if(parts.length<K)return fail('Butuh minimal '+K+' bagian berbeda (terkumpul '+parts.length+').');
-    const shares=[];
+    let vid=null;const shares=[];
     for(const p of parts){
       const x=p.split('-');
-      if(x.length!==3||x[0]!=='BK1')return fail('Format bagian kunci tidak dikenal: '+p.slice(0,12)+'…');
-      if(x[1]!==m.id)return fail('Ada bagian kunci dari brankas lain.');
-      try{shares.push(unb64(x[2]))}catch{return fail('Bagian kunci rusak.')}
+      if(x.length!==3||x[0]!=='BK1'||!ID_RE.test(x[1]))return fail('Format bagian kunci tidak dikenal: '+p.slice(0,12)+'…');
+      if(vid&&x[1]!==vid)return fail('Ada bagian kunci dari brankas lain.');
+      vid=x[1];
+      let s;try{s=unb64(x[2])}catch{return fail('Bagian kunci rusak.')}
+      if(s.length<2||(shares.length&&s.length!==shares[0].length))return fail('Bagian kunci rusak (panjang tidak sesuai).');
+      shares.push(s);
     }
-    const raw=await combine(shares);
-    const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
-    const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(m.iv),additionalData:enc.encode('BK1|'+m.id+'|'+m.nama)},key,unb64(m.ct));
+    let r;
+    try{r=await fetch('/api/vaults/'+vid+'/enc')}catch{return fail('Server tidak dapat dihubungi. Pastikan server berjalan, lalu coba lagi.')}
+    if(r.status===404)return fail('Brankas tidak ditemukan di server.');
+    if(!r.ok)return fail('Server menjawab galat ('+r.status+').');
+    let m;try{m=await r.json();if(m.v!==1||m.id!==vid||!m.iv||!m.ct)throw 0}catch{return fail('Data brankas di server tidak valid.')}
+    const iv=unb64(m.iv),ct=unb64(m.ct),aad=enc.encode('BK1|'+m.id+'|'+m.nama);
+    let pt=null;
+    try{pt=await coba(shares,iv,ct,aad)}catch{
+      if(shares.length>K)for(const sub of subset(shares,K)){try{pt=await coba(sub,iv,ct,aad);break}catch{}}
+    }
+    if(!pt)return fail('Dekripsi gagal. Bagian kunci salah, kurang, atau berkas telah diubah.');
     const url=URL.createObjectURL(new Blob([pt]));
     $('res').innerHTML='<p class="ok">✔ Dekripsi berhasil.</p><a class="btn" id="dlOut" style="text-decoration:none;display:inline-block"></a>';
     const a=$('dlOut');a.href=url;a.download=m.fname||'berkas-pulih';a.textContent='⬇ Unduh '+(m.fname||'berkas');
-  }catch{fail('Dekripsi gagal. Bagian kunci salah, kurang, atau berkas telah diubah.')}
+  }catch(e){fail('Terjadi galat tak terduga. Coba lagi.')}
 };
 </script></body></html>
